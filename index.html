@@ -1,254 +1,317 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="UTF-8">
-<title>Highway Escape</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Highway Escape Deluxe</title>
 
 <style>
 body{
-    margin:0;
-    background:#222;
-    overflow:hidden;
-    font-family:Arial;
+margin:0;
+font-family:Arial;
+background:#111;
+color:white;
+text-align:center;
+overflow:hidden;
+}
+
+#menu{
+padding-top:80px;
+}
+
+button{
+padding:15px 25px;
+font-size:20px;
+border:none;
+border-radius:10px;
+margin:10px;
 }
 
 #game{
-    width:400px;
-    height:700px;
-    margin:auto;
-    background:#444;
-    position:relative;
-    overflow:hidden;
-}
-
-.road-line{
-    position:absolute;
-    width:10px;
-    height:80px;
-    background:white;
-    left:195px;
+position:relative;
+width:400px;
+height:700px;
+margin:auto;
+background:#444;
+overflow:hidden;
+display:none;
 }
 
 #player{
-    position:absolute;
-    width:60px;
-    height:100px;
-    background:red;
-    bottom:30px;
-    left:170px;
-    border-radius:10px;
+position:absolute;
+width:60px;
+height:100px;
+background:red;
+bottom:20px;
+border-radius:10px;
 }
 
 .enemy{
-    position:absolute;
-    width:60px;
-    height:100px;
-    background:blue;
-    border-radius:10px;
+position:absolute;
+width:60px;
+height:100px;
+background:blue;
+border-radius:10px;
 }
 
 .coin{
-    position:absolute;
-    width:30px;
-    height:30px;
-    background:gold;
-    border-radius:50%;
+position:absolute;
+width:25px;
+height:25px;
+background:gold;
+border-radius:50%;
 }
 
-#score{
-    position:absolute;
-    top:10px;
-    left:10px;
-    color:white;
-    font-size:24px;
-    z-index:100;
+#hud{
+position:absolute;
+top:10px;
+left:10px;
+z-index:5;
+font-size:18px;
+text-align:left;
+}
+
+.controls{
+margin-top:10px;
+display:none;
+}
+
+.ctrl{
+width:120px;
+height:70px;
+font-size:30px;
+}
+
+@media(max-width:700px){
+.controls{
+display:block;
+}
 }
 </style>
 </head>
 
 <body>
 
+<div id="menu">
+<h1>🚗 Highway Escape Deluxe</h1>
+<button onclick="startGame()">PLAY</button>
+</div>
+
 <div id="game">
 
-<div id="score">
-Score: 0<br>
-Coins: 0
+<div id="hud">
+<div id="lives">❤️❤️❤️</div>
+<div id="score">Score: 0</div>
+<div id="coins">Coins: 0</div>
+<div id="best">Best: 0</div>
 </div>
 
 <div id="player"></div>
 
 </div>
 
+<div class="controls">
+<button class="ctrl" onclick="moveLeft()">⬅️</button>
+<button class="ctrl" onclick="moveRight()">➡️</button>
+</div>
+
 <script>
 
-const game = document.getElementById("game");
-const player = document.getElementById("player");
-const scoreBoard = document.getElementById("score");
+let game=document.getElementById('game');
+let player=document.getElementById('player');
 
-let score = 0;
-let coins = 0;
-let speed = 5;
+let lanes=[40,170,300];
+let lane=1;
 
-let lanes = [50,170,290];
-let lane = 1;
+let score=0;
+let coins=0;
+let lives=3;
+let speed=4;
+let running=false;
 
-player.style.left = lanes[lane]+"px";
+let bestScore=
+localStorage.getItem("bestScore") || 0;
 
-/* ROAD */
+document.getElementById("best").innerHTML=
+"Best: "+bestScore;
 
-for(let i=0;i<10;i++){
- let line=document.createElement("div");
- line.className="road-line";
- line.style.top=(i*100)+"px";
- game.appendChild(line);
+player.style.left=lanes[lane]+"px";
+
+function moveLeft(){
+if(lane>0){
+lane--;
+player.style.left=lanes[lane]+"px";
+}
 }
 
-function moveRoad(){
- let lines=document.querySelectorAll(".road-line");
-
- lines.forEach(line=>{
-   let top=parseInt(line.style.top||0);
-   top+=speed;
-
-   if(top>700){
-      top=-100;
-   }
-
-   line.style.top=top+"px";
- });
+function moveRight(){
+if(lane<2){
+lane++;
+player.style.left=lanes[lane]+"px";
 }
-
-/* PLAYER */
+}
 
 document.addEventListener("keydown",e=>{
-
- if(e.key==="ArrowLeft" && lane>0){
-   lane--;
- }
-
- if(e.key==="ArrowRight" && lane<2){
-   lane++;
- }
-
- player.style.left=lanes[lane]+"px";
-
+if(e.key==="ArrowLeft") moveLeft();
+if(e.key==="ArrowRight") moveRight();
 });
 
-/* ENEMIES */
+function startGame(){
 
-function createEnemy(){
+document.getElementById("menu").style.display="none";
+game.style.display="block";
 
- let enemy=document.createElement("div");
- enemy.className="enemy";
+running=true;
 
- let randomLane=Math.floor(Math.random()*3);
-
- enemy.style.left=lanes[randomLane]+"px";
- enemy.style.top="-100px";
-
- game.appendChild(enemy);
+spawnEnemies();
+spawnCoins();
+gameLoop();
 }
 
-setInterval(createEnemy,1200);
+function spawnEnemies(){
 
-function moveEnemies(){
+setInterval(()=>{
 
- document.querySelectorAll(".enemy").forEach(enemy=>{
+if(!running) return;
 
-   let top=parseInt(enemy.style.top);
-   top+=speed+3;
+let enemy=document.createElement("div");
+enemy.className="enemy";
 
-   enemy.style.top=top+"px";
+enemy.style.left=
+lanes[Math.floor(Math.random()*3)]+"px";
+enemy.style.top="-120px";
 
-   let p=player.getBoundingClientRect();
-   let e=enemy.getBoundingClientRect();
+game.appendChild(enemy);
 
-   if(
-      p.left<e.right &&
-      p.right>e.left &&
-      p.top<e.bottom &&
-      p.bottom>e.top
-   ){
-      alert("Game Over! Score: "+score);
-      location.reload();
-   }
-
-   if(top>750){
-      enemy.remove();
-      score++;
-   }
-
- });
+},1200);
 
 }
 
-/* COINS */
+function spawnCoins(){
 
-function createCoin(){
+setInterval(()=>{
 
- let coin=document.createElement("div");
- coin.className="coin";
+if(!running) return;
 
- let randomLane=Math.floor(Math.random()*3);
+let coin=document.createElement("div");
+coin.className="coin";
 
- coin.style.left=(lanes[randomLane]+15)+"px";
- coin.style.top="-30px";
+coin.style.left=
+(lanes[Math.floor(Math.random()*3)]+18)+"px";
 
- game.appendChild(coin);
-}
+coin.style.top="-30px";
 
-setInterval(createCoin,2500);
+game.appendChild(coin);
 
-function moveCoins(){
-
- document.querySelectorAll(".coin").forEach(coin=>{
-
-    let top=parseInt(coin.style.top);
-    top+=speed+2;
-
-    coin.style.top=top+"px";
-
-    let p=player.getBoundingClientRect();
-    let c=coin.getBoundingClientRect();
-
-    if(
-      p.left<c.right &&
-      p.right>c.left &&
-      p.top<c.bottom &&
-      p.bottom>c.top
-    ){
-       coins++;
-       coin.remove();
-    }
-
-    if(top>750){
-       coin.remove();
-    }
-
- });
+},1600);
 
 }
 
-/* GAME LOOP */
+function updateLives(){
+
+let hearts="";
+
+for(let i=0;i<lives;i++){
+hearts+="❤️";
+}
+
+document.getElementById("lives").innerHTML=
+hearts;
+}
+
+function gameOver(){
+
+running=false;
+
+if(score>bestScore){
+localStorage.setItem("bestScore",score);
+}
+
+alert(
+"Game Over!\nScore: "+score+
+"\nCoins: "+coins
+);
+
+location.reload();
+}
+
+function hit(a,b){
+
+return(
+a.offsetLeft < b.offsetLeft+b.offsetWidth &&
+a.offsetLeft+a.offsetWidth > b.offsetLeft &&
+a.offsetTop < b.offsetTop+b.offsetHeight &&
+a.offsetTop+a.offsetHeight > b.offsetTop
+);
+
+}
 
 function gameLoop(){
 
- moveRoad();
- moveEnemies();
- moveCoins();
+if(!running) return;
 
- scoreBoard.innerHTML=
- "Score: "+score+
- "<br>Coins: "+coins;
+document.querySelectorAll(".enemy")
+.forEach(enemy=>{
 
- if(score>20) speed=6;
- if(score>50) speed=7;
- if(score>100) speed=8;
+enemy.style.top=
+(enemy.offsetTop+speed)+"px";
 
- requestAnimationFrame(gameLoop);
+if(hit(player,enemy)){
+
+enemy.remove();
+
+lives--;
+
+updateLives();
+
+if(lives<=0){
+gameOver();
 }
 
-gameLoop();
+}
+
+if(enemy.offsetTop>750){
+
+enemy.remove();
+
+score++;
+
+document.getElementById("score")
+.innerHTML="Score: "+score;
+
+if(score%50===0){
+speed+=0.5;
+}
+
+}
+
+});
+
+document.querySelectorAll(".coin")
+.forEach(coin=>{
+
+coin.style.top=
+(coin.offsetTop+speed)+"px";
+
+if(hit(player,coin)){
+
+coin.remove();
+
+coins++;
+
+document.getElementById("coins")
+.innerHTML="Coins: "+coins;
+
+}
+
+if(coin.offsetTop>750){
+coin.remove();
+}
+
+});
+
+requestAnimationFrame(gameLoop);
+
+}
 
 </script>
 
