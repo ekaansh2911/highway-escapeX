@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Highway Escape</title>
+
+<style>
+body{
+    margin:0;
+    background:#222;
+    overflow:hidden;
+    font-family:Arial;
+}
+
+#game{
+    width:400px;
+    height:700px;
+    margin:auto;
+    background:#444;
+    position:relative;
+    overflow:hidden;
+}
+
+.road-line{
+    position:absolute;
+    width:10px;
+    height:80px;
+    background:white;
+    left:195px;
+}
+
+#player{
+    position:absolute;
+    width:60px;
+    height:100px;
+    background:red;
+    bottom:30px;
+    left:170px;
+    border-radius:10px;
+}
+
+.enemy{
+    position:absolute;
+    width:60px;
+    height:100px;
+    background:blue;
+    border-radius:10px;
+}
+
+.coin{
+    position:absolute;
+    width:30px;
+    height:30px;
+    background:gold;
+    border-radius:50%;
+}
+
+#score{
+    position:absolute;
+    top:10px;
+    left:10px;
+    color:white;
+    font-size:24px;
+    z-index:100;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<div id="score">
+Score: 0<br>
+Coins: 0
+</div>
+
+<div id="player"></div>
+
+</div>
+
+<script>
+
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const scoreBoard = document.getElementById("score");
+
+let score = 0;
+let coins = 0;
+let speed = 5;
+
+let lanes = [50,170,290];
+let lane = 1;
+
+player.style.left = lanes[lane]+"px";
+
+/* ROAD */
+
+for(let i=0;i<10;i++){
+ let line=document.createElement("div");
+ line.className="road-line";
+ line.style.top=(i*100)+"px";
+ game.appendChild(line);
+}
+
+function moveRoad(){
+ let lines=document.querySelectorAll(".road-line");
+
+ lines.forEach(line=>{
+   let top=parseInt(line.style.top||0);
+   top+=speed;
+
+   if(top>700){
+      top=-100;
+   }
+
+   line.style.top=top+"px";
+ });
+}
+
+/* PLAYER */
+
+document.addEventListener("keydown",e=>{
+
+ if(e.key==="ArrowLeft" && lane>0){
+   lane--;
+ }
+
+ if(e.key==="ArrowRight" && lane<2){
+   lane++;
+ }
+
+ player.style.left=lanes[lane]+"px";
+
+});
+
+/* ENEMIES */
+
+function createEnemy(){
+
+ let enemy=document.createElement("div");
+ enemy.className="enemy";
+
+ let randomLane=Math.floor(Math.random()*3);
+
+ enemy.style.left=lanes[randomLane]+"px";
+ enemy.style.top="-100px";
+
+ game.appendChild(enemy);
+}
+
+setInterval(createEnemy,1200);
+
+function moveEnemies(){
+
+ document.querySelectorAll(".enemy").forEach(enemy=>{
+
+   let top=parseInt(enemy.style.top);
+   top+=speed+3;
+
+   enemy.style.top=top+"px";
+
+   let p=player.getBoundingClientRect();
+   let e=enemy.getBoundingClientRect();
+
+   if(
+      p.left<e.right &&
+      p.right>e.left &&
+      p.top<e.bottom &&
+      p.bottom>e.top
+   ){
+      alert("Game Over! Score: "+score);
+      location.reload();
+   }
+
+   if(top>750){
+      enemy.remove();
+      score++;
+   }
+
+ });
+
+}
+
+/* COINS */
+
+function createCoin(){
+
+ let coin=document.createElement("div");
+ coin.className="coin";
+
+ let randomLane=Math.floor(Math.random()*3);
+
+ coin.style.left=(lanes[randomLane]+15)+"px";
+ coin.style.top="-30px";
+
+ game.appendChild(coin);
+}
+
+setInterval(createCoin,2500);
+
+function moveCoins(){
+
+ document.querySelectorAll(".coin").forEach(coin=>{
+
+    let top=parseInt(coin.style.top);
+    top+=speed+2;
+
+    coin.style.top=top+"px";
+
+    let p=player.getBoundingClientRect();
+    let c=coin.getBoundingClientRect();
+
+    if(
+      p.left<c.right &&
+      p.right>c.left &&
+      p.top<c.bottom &&
+      p.bottom>c.top
+    ){
+       coins++;
+       coin.remove();
+    }
+
+    if(top>750){
+       coin.remove();
+    }
+
+ });
+
+}
+
+/* GAME LOOP */
+
+function gameLoop(){
+
+ moveRoad();
+ moveEnemies();
+ moveCoins();
+
+ scoreBoard.innerHTML=
+ "Score: "+score+
+ "<br>Coins: "+coins;
+
+ if(score>20) speed=6;
+ if(score>50) speed=7;
+ if(score>100) speed=8;
+
+ requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+</script>
+
+</body>
+</html>
